@@ -27,6 +27,7 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
     // Master Data Routes
     Route::prefix('master-data')->name('master-data.')->group(function () {
+        Route::view('/companies', 'master-data.companies')->middleware('can:companies_view')->name('companies');
         Route::view('/cabangs', 'master-data.cabangs')->middleware('can:cabang_view')->name('cabangs');
 
         // Alat (full-page form for create/edit, route-model-binding with encrypted ID)

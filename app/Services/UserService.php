@@ -2,23 +2,30 @@
 
 namespace App\Services;
 
+use App\Enums\UserApprovalStatus;
+use App\Helpers\ConfigHelper;
+use App\Models\Company;
 use App\Models\User;
 use App\Traits\HasDynamicLike;
+use App\Traits\SortsQuery;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class UserService
 {
-    use HasDynamicLike;
+    use HasDynamicLike, SortsQuery;
 
     public function getFilteredUsers(
         ?string $search = null,
         ?string $roleFilter = null,
         ?string $isActive = null,
-        int $perPage = 15
+        ?string $approvalStatus = null,
+        int $perPage = 15,
+        ?string $sortField = null,
+        string $sortDir = 'asc'
     ): LengthAwarePaginator {
-        $query = User::with(['roles', 'cabang']);
+        $query = User::with(['roles', 'cabang', 'company']);
 
         if ($search) {
             $operator = $this->getLikeOperator();
@@ -38,7 +45,25 @@ class UserService
             $query->where('is_active', $isActive === '1');
         }
 
-        return $query->orderBy('name')->paginate($perPage);
+        if ($approvalStatus !== null && $approvalStatus !== '') {
+            $query->where('approval_status', $approvalStatus);
+        }
+
+        $sortable = [
+            'name' => 'users.name',
+            'email' => 'users.email',
+            'company' => '('.Company::select('name')->whereColumn('companies.id', 'users.company_id')->limit(1)->toSql().')',
+            // CASE mengurutkan mengikuti urutan workflow enum (pending ->
+            // approved -> rejected), bukan alfabet nilai kolom.
+            'approval_status' => 'CASE users.approval_status '.collect(UserApprovalStatus::cases())
+                ->map(fn ($s, $i) => "WHEN '{$s->value}' THEN {$i}")
+                ->implode(' ').' ELSE '.count(UserApprovalStatus::cases()).' END',
+            'is_active' => 'users.is_active',
+        ];
+
+        $this->applySorting($query, $sortable, $sortField, $sortDir, 'name', 'asc', 'users.id');
+
+        return $query->paginate($perPage);
     }
 
     public function create(array $data, array $roles): User
@@ -47,10 +72,12 @@ class UserService
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
+            'company_id' => $data['company_id'] ?? null,
             'cabang_id' => $data['cabang_id'] ?? null,
             'phone' => $data['phone'] ?? null,
             'position' => $data['position'] ?? null,
             'is_active' => $data['is_active'] ?? true,
+            'approval_status' => UserApprovalStatus::Approved,
             'email_verified_at' => now(),
         ]);
 
@@ -64,6 +91,7 @@ class UserService
         $updateData = [
             'name' => $data['name'],
             'email' => $data['email'],
+            'company_id' => $data['company_id'] ?? null,
             'cabang_id' => $data['cabang_id'] ?? null,
             'phone' => $data['phone'] ?? null,
             'position' => $data['position'] ?? null,
@@ -103,6 +131,68 @@ class UserService
     public function resetPassword(User $user, string $newPassword): void
     {
         $user->update(['password' => Hash::make($newPassword)]);
+    }
+
+    public function approveUser(User $user, User $approver): User
+    {
+        if ($user->approval_status !== UserApprovalStatus::Pending) {
+            throw new \DomainException('Hanya user dengan status menunggu approval yang dapat disetujui.');
+        }
+
+        $user = DB::transaction(function () use ($user, $approver) {
+            $user->update([
+                'approval_status' => UserApprovalStatus::Approved,
+                'is_active' => true,
+                'approved_at' => now(),
+                'approved_by' => $approver->id,
+                'rejected_at' => null,
+                'rejected_by' => null,
+                'rejection_reason' => null,
+            ]);
+
+            // Assign default role jika user belum punya role
+            if ($user->roles->isEmpty()) {
+                $user->assignRole(ConfigHelper::getDefaultRegistrationRole());
+            }
+
+            return $user;
+        });
+
+        // Kirim email verifikasi SETELAH transaction commit (async via queue).
+        // Link verifikasi butuh login, jadi wajib tunggu akun aktif di DB dulu.
+        if (! $user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
+        }
+
+        return $user;
+    }
+
+    public function rejectUser(User $user, User $rejecter, string $reason): User
+    {
+        if ($user->approval_status !== UserApprovalStatus::Pending) {
+            throw new \DomainException('Hanya user dengan status menunggu approval yang dapat ditolak.');
+        }
+
+        return DB::transaction(function () use ($user, $rejecter, $reason) {
+            $user->update([
+                'approval_status' => UserApprovalStatus::Rejected,
+                'is_active' => false,
+                'rejected_at' => now(),
+                'rejected_by' => $rejecter->id,
+                'rejection_reason' => $reason,
+                'approved_at' => null,
+                'approved_by' => null,
+            ]);
+
+            $this->invalidateSessions($user);
+
+            return $user;
+        });
+    }
+
+    public function getPendingApprovalCount(): int
+    {
+        return User::pendingApproval()->count();
     }
 
     public function isSelf(int $userId): bool

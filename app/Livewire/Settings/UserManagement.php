@@ -2,20 +2,25 @@
 
 namespace App\Livewire\Settings;
 
+use App\Enums\UserApprovalStatus;
 use App\Exports\UsersExport;
 use App\Livewire\Traits\HasNotification;
+use App\Livewire\Traits\HasTableSorting;
 use App\Models\Cabang;
+use App\Models\Company;
 use App\Models\User;
 use App\Services\UserService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Spatie\Permission\Models\Role;
 
 class UserManagement extends Component
 {
-    use AuthorizesRequests, HasNotification, WithPagination;
+    use AuthorizesRequests, HasNotification, HasTableSorting, WithPagination;
 
     protected $paginationTheme = 'tailwind';
 
@@ -24,6 +29,8 @@ class UserManagement extends Component
     public $roleFilter = '';
 
     public $isActiveFilter = '';
+
+    public $approvalStatusFilter = '';
 
     public int $perPage = 10;
 
@@ -43,6 +50,8 @@ class UserManagement extends Component
     public $password;
 
     public $password_confirmation;
+
+    public $company_id;
 
     public $cabang_id;
 
@@ -70,9 +79,30 @@ class UserManagement extends Component
 
     public $deletingUserName;
 
+    // Approve Modal
+    public $showApproveModal = false;
+
+    public $approvingUserId;
+
+    public $approvingUserName;
+
+    public $approvingUserEmail;
+
+    // Reject Modal
+    public $showRejectModal = false;
+
+    public $rejectingUserId;
+
+    public $rejectingUserName;
+
+    public $rejectingUserEmail;
+
+    public $rejectionReason;
+
     public function mount()
     {
         $this->authorize('viewAny', User::class);
+        $this->sortField = 'name';
     }
 
     public function rules()
@@ -84,6 +114,7 @@ class UserManagement extends Component
         $rules = [
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', $this->editMode ? 'unique:users,email,'.$this->userId : 'unique:users,email'],
+            'company_id' => 'nullable|exists:companies,id',
             'cabang_id' => $needsCabang ? 'required|exists:cabangs,id' : 'nullable|exists:cabangs,id',
             'phone' => 'nullable|string|max:20',
             'position' => 'nullable|string|max:100',
@@ -127,6 +158,12 @@ class UserManagement extends Component
         $this->filterChanged = true;
     }
 
+    public function updatingApprovalStatusFilter()
+    {
+        $this->resetPage();
+        $this->filterChanged = true;
+    }
+
     public function updatingPerPage()
     {
         $this->resetPage();
@@ -137,6 +174,7 @@ class UserManagement extends Component
     {
         $this->roleFilter = '';
         $this->isActiveFilter = '';
+        $this->approvalStatusFilter = '';
         $this->resetPage();
         $this->filterChanged = true;
         $this->notifySuccess('Filter berhasil direset.');
@@ -158,6 +196,14 @@ class UserManagement extends Component
         ];
     }
 
+    public function getApprovalStatusOptionsProperty(): array
+    {
+        return collect(UserApprovalStatus::cases())->map(fn ($status) => [
+            'value' => $status->value,
+            'label' => $status->label(),
+        ])->toArray();
+    }
+
     public function create()
     {
         $this->authorize('create', User::class);
@@ -175,6 +221,7 @@ class UserManagement extends Component
         $this->userId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
+        $this->company_id = $user->company_id;
         $this->cabang_id = $user->cabang_id;
         $this->phone = $user->phone;
         $this->position = $user->position;
@@ -189,7 +236,7 @@ class UserManagement extends Component
     {
         try {
             $this->validate();
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             $this->notifyValidationError($e);
             throw $e;
         }
@@ -199,6 +246,7 @@ class UserManagement extends Component
                 'name' => $this->name,
                 'email' => $this->email,
                 'password' => $this->password,
+                'company_id' => $this->company_id ?: null,
                 'cabang_id' => $this->cabang_id ?: null,
                 'phone' => $this->phone ?: null,
                 'position' => $this->position ?: null,
@@ -225,7 +273,7 @@ class UserManagement extends Component
             $this->notifySuccess($message);
             $this->closeModal();
             $this->resetForm();
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             $this->notifyError('Anda tidak memiliki izin untuk melakukan aksi ini.');
         } catch (\Exception $e) {
             $this->notifyError('Terjadi kesalahan sistem. Silakan coba lagi.');
@@ -249,7 +297,7 @@ class UserManagement extends Component
             $service->delete($user);
             $this->notifySuccess('User berhasil dihapus!');
             $this->showDeleteModal = false;
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             $this->notifyError('Anda tidak dapat menghapus akun ini.');
         } catch (\Exception $e) {
             $this->notifyError('Terjadi kesalahan sistem. Silakan coba lagi.');
@@ -266,7 +314,7 @@ class UserManagement extends Component
 
             $status = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
             $this->notifySuccess("User berhasil {$status}!");
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             $this->notifyError('Anda tidak dapat mengubah status akun ini.');
         } catch (\Exception $e) {
             $this->notifyError('Terjadi kesalahan sistem. Silakan coba lagi.');
@@ -293,7 +341,7 @@ class UserManagement extends Component
                 'newPassword.same' => 'Password tidak cocok',
                 'newPasswordConfirmation.required' => 'Konfirmasi password wajib diisi',
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             $this->notifyValidationError($e);
             throw $e;
         }
@@ -306,7 +354,7 @@ class UserManagement extends Component
 
             $this->notifySuccess('Password berhasil direset!');
             $this->closeResetPasswordModal();
-        } catch (\Illuminate\Auth\Access\AuthorizationException $e) {
+        } catch (AuthorizationException $e) {
             $this->notifyError('Anda tidak memiliki izin untuk mereset password.');
         } catch (\Exception $e) {
             $this->notifyError('Terjadi kesalahan sistem. Silakan coba lagi.');
@@ -317,6 +365,94 @@ class UserManagement extends Component
     {
         $this->showResetPasswordModal = false;
         $this->reset(['resetUserId', 'newPassword', 'newPasswordConfirmation']);
+    }
+
+    // ===== Approval Methods =====
+
+    public function openApproveModal($id)
+    {
+        $user = User::findOrFail($id);
+        $this->authorize('approve', $user);
+
+        $this->approvingUserId = $user->id;
+        $this->approvingUserName = $user->name;
+        $this->approvingUserEmail = $user->email;
+        $this->showApproveModal = true;
+    }
+
+    public function approveUser(UserService $service)
+    {
+        try {
+            $user = User::findOrFail($this->approvingUserId);
+            $this->authorize('approve', $user);
+
+            $service->approveUser($user, auth()->user());
+
+            $this->notifySuccess("User {$user->name} berhasil disetujui!");
+            $this->closeApproveModal();
+        } catch (AuthorizationException $e) {
+            $this->notifyError('Anda tidak memiliki izin untuk menyetujui pendaftaran ini.');
+        } catch (\DomainException $e) {
+            $this->notifyError($e->getMessage());
+        } catch (\Exception $e) {
+            $this->notifyError('Terjadi kesalahan sistem. Silakan coba lagi.');
+        }
+    }
+
+    public function closeApproveModal()
+    {
+        $this->showApproveModal = false;
+        $this->reset(['approvingUserId', 'approvingUserName', 'approvingUserEmail']);
+    }
+
+    public function openRejectModal($id)
+    {
+        $user = User::findOrFail($id);
+        $this->authorize('reject', $user);
+
+        $this->rejectingUserId = $user->id;
+        $this->rejectingUserName = $user->name;
+        $this->rejectingUserEmail = $user->email;
+        $this->rejectionReason = '';
+        $this->showRejectModal = true;
+    }
+
+    public function rejectUser(UserService $service)
+    {
+        try {
+            $this->validate([
+                'rejectionReason' => 'required|string|min:5|max:500',
+            ], [
+                'rejectionReason.required' => 'Alasan penolakan wajib diisi',
+                'rejectionReason.min' => 'Alasan penolakan minimal 5 karakter',
+                'rejectionReason.max' => 'Alasan penolakan maksimal 500 karakter',
+            ]);
+        } catch (ValidationException $e) {
+            $this->notifyValidationError($e);
+            throw $e;
+        }
+
+        try {
+            $user = User::findOrFail($this->rejectingUserId);
+            $this->authorize('reject', $user);
+
+            $service->rejectUser($user, auth()->user(), $this->rejectionReason);
+
+            $this->notifySuccess("User {$user->name} telah ditolak.");
+            $this->closeRejectModal();
+        } catch (AuthorizationException $e) {
+            $this->notifyError('Anda tidak memiliki izin untuk menolak pendaftaran ini.');
+        } catch (\DomainException $e) {
+            $this->notifyError($e->getMessage());
+        } catch (\Exception $e) {
+            $this->notifyError('Terjadi kesalahan sistem. Silakan coba lagi.');
+        }
+    }
+
+    public function closeRejectModal()
+    {
+        $this->showRejectModal = false;
+        $this->reset(['rejectingUserId', 'rejectingUserName', 'rejectingUserEmail', 'rejectionReason']);
     }
 
     public function closeModal()
@@ -333,6 +469,7 @@ class UserManagement extends Component
             'email',
             'password',
             'password_confirmation',
+            'company_id',
             'cabang_id',
             'phone',
             'position',
@@ -347,8 +484,12 @@ class UserManagement extends Component
     {
         $this->authorize('exportExcel', User::class);
 
-        return (new UsersExport($this->search, $this->roleFilter, $this->isActiveFilter !== '' ? $this->isActiveFilter : null))
-            ->download('users-'.now()->format('Y-m-d-His').'.xlsx');
+        return (new UsersExport(
+            $this->search,
+            $this->roleFilter,
+            $this->isActiveFilter !== '' ? $this->isActiveFilter : null,
+            $this->approvalStatusFilter !== '' ? $this->approvalStatusFilter : null
+        ))->download('users-'.now()->format('Y-m-d-His').'.xlsx');
     }
 
     public function exportPdf(UserService $service)
@@ -359,6 +500,7 @@ class UserManagement extends Component
             $this->search,
             $this->roleFilter,
             $this->isActiveFilter !== '' ? $this->isActiveFilter : null,
+            $this->approvalStatusFilter !== '' ? $this->approvalStatusFilter : null,
             perPage: 9999
         );
 
@@ -377,8 +519,13 @@ class UserManagement extends Component
             $this->search,
             $this->roleFilter,
             $this->isActiveFilter !== '' ? $this->isActiveFilter : null,
-            $this->perPage
+            $this->approvalStatusFilter !== '' ? $this->approvalStatusFilter : null,
+            $this->perPage,
+            $this->sortField,
+            $this->sortDir
         );
+
+        $pendingCount = $service->getPendingApprovalCount();
 
         if ($this->filterChanged) {
             $this->notifySuccess("Ditemukan {$users->total()} data user.");
@@ -389,6 +536,8 @@ class UserManagement extends Component
             'users' => $users,
             'roles' => Role::all(),
             'cabangs' => Cabang::orderBy('name')->get(),
+            'companies' => Company::orderBy('name')->get(),
+            'pendingCount' => $pendingCount,
         ]);
     }
 }

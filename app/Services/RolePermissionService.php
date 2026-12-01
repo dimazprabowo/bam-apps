@@ -77,6 +77,15 @@ class RolePermissionService
             'Dashboard' => [
                 ['name' => 'dashboard_view', 'label' => 'Lihat Dashboard'],
             ],
+            'Perusahaan' => [
+                ['name' => 'companies_view',         'label' => 'Lihat Perusahaan'],
+                ['name' => 'companies_create',       'label' => 'Tambah Perusahaan'],
+                ['name' => 'companies_update',       'label' => 'Edit Perusahaan'],
+                ['name' => 'companies_delete',       'label' => 'Hapus Perusahaan'],
+                ['name' => 'companies_export_excel', 'label' => 'Export Excel Perusahaan'],
+                ['name' => 'companies_export_pdf',   'label' => 'Export PDF Perusahaan'],
+                ['name' => 'manage_own_company',     'label' => 'Kelola Perusahaan Sendiri'],
+            ],
             'Cabang' => [
                 ['name' => 'cabang_view',         'label' => 'Lihat Cabang'],
                 ['name' => 'cabang_create',       'label' => 'Tambah Cabang'],
@@ -120,6 +129,7 @@ class RolePermissionService
                 ['name' => 'users_export_excel', 'label' => 'Export Excel User'],
                 ['name' => 'users_export_pdf',   'label' => 'Export PDF User'],
                 ['name' => 'users_impersonate',  'label' => 'Impersonate User'],
+                ['name' => 'users_approve',      'label' => 'Approve Pendaftaran User'],
             ],
             'Roles & Permissions' => [
                 ['name' => 'roles_view',         'label' => 'Lihat Roles'],

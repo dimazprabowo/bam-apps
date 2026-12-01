@@ -117,7 +117,7 @@ Aplikasi ini mendukung **dual mode operation**:
 | JS | Alpine.js | 3.x |
 | WebSocket | Laravel Reverb | 1.x |
 | PDF | DomPDF | 3.x |
-| Excel | Maatwebsite Excel | 3.x |
+| Excel | Maatwebsite Excel | 4.x |
 | Image | Intervention Image | 3.x |
 | Activity Log | Spatie Activity Log | 4.x |
 | Security | reCAPTCHA v2 | - |
@@ -128,7 +128,7 @@ Aplikasi ini mendukung **dual mode operation**:
 
 ### Prasyarat
 
-- PHP 8.2 atau lebih tinggi
+- PHP 8.5 atau lebih tinggi
 - Composer 2.x
 - Node.js 18+ & npm
 - PostgreSQL 17 atau MySQL 8 atau SQLite

@@ -5,6 +5,7 @@ namespace App\Livewire\Traits;
 use App\Models\Alat;
 use App\Models\Cabang;
 use App\Models\Chat;
+use App\Models\Company;
 use App\Models\LogBookPeminjaman;
 use App\Models\Notification;
 use App\Models\SystemConfiguration;
@@ -29,6 +30,7 @@ trait HasMenuItems
         // All checks go through Gate → policies (respects Gate::before super-admin bypass)
         $perms = [
             'dashboard_view' => Gate::allows('viewStats'),
+            'companies_view' => Gate::allows('viewAny', Company::class),
             'cabang_view' => Gate::allows('viewAny', Cabang::class),
             'alat_view' => Gate::allows('viewAny', Alat::class),
             'logbook_view' => Gate::allows('viewAny', LogBookPeminjaman::class),
@@ -53,6 +55,13 @@ trait HasMenuItems
 
         // Master Data
         $masterDataChildren = [];
+        if ($perms['companies_view']) {
+            $masterDataChildren[] = [
+                'name' => 'Perusahaan',
+                'route' => 'master-data.companies',
+                'active' => $req->routeIs('master-data.companies'),
+            ];
+        }
         if ($perms['cabang_view']) {
             $masterDataChildren[] = [
                 'name' => 'Cabang',
@@ -131,6 +140,7 @@ trait HasMenuItems
                 'route' => 'chat.index',
                 'icon' => 'chat',
                 'active' => $req->routeIs('chat.*'),
+                'badge' => Chat::totalUnreadCountForUser($user->id),
             ];
         }
 
@@ -170,5 +180,25 @@ trait HasMenuItems
         $cache[$cacheKey] = $result;
 
         return $result;
+    }
+
+    /**
+     * Listener realtime badge Chat — diwarisi Sidebar & Navigation.
+     * NewChatMessage: pesan masuk menaikkan badge.
+     * chat-unread-changed: di-dispatch ChatIndex saat pesan dibaca/chat ditutup.
+     */
+    public function getListeners(): array
+    {
+        $userId = Auth::id();
+
+        return [
+            "echo-private:user.{$userId},NewChatMessage" => 'refreshUnreadChatBadge',
+            'chat-unread-changed' => 'refreshUnreadChatBadge',
+        ];
+    }
+
+    public function refreshUnreadChatBadge(): void
+    {
+        // Re-render: getMenuItems() menghitung ulang badge unread chat
     }
 }

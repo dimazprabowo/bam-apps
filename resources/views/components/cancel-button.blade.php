@@ -37,6 +37,7 @@
         x-data="{ loading: false }"
         @click="loading = true; setTimeout(() => loading = false, 300)"
         :disabled="loading"
+        @mousedown.prevent
         {{ $attributes->merge(['type' => 'button', 'class' => $baseClass]) }}
     >
         @if($icon)
@@ -60,6 +61,7 @@
     </button>
 @else
     <button
+        @mousedown.prevent
         {{ $attributes->merge(['type' => 'button', 'class' => $baseClass]) }}
     >
         @if($icon)

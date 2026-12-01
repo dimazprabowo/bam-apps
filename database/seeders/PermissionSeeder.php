@@ -29,6 +29,14 @@ class PermissionSeeder extends Seeder
             // Dashboard
             'dashboard_view',
 
+            // Master Data — Perusahaan
+            'companies_view',
+            'companies_create',
+            'companies_update',
+            'companies_delete',
+            'companies_export_excel',
+            'companies_export_pdf',
+
             // Master Data — Cabang
             'cabang_view',
             'cabang_create',
@@ -72,6 +80,7 @@ class PermissionSeeder extends Seeder
             'users_export_excel',
             'users_export_pdf',
             'users_impersonate',
+            'users_approve',
 
             // Roles & Permissions
             'roles_view',
@@ -89,6 +98,9 @@ class PermissionSeeder extends Seeder
             'chat_view',
             'chat_create',
             'chat_delete',
+
+            // Profile - Company Management
+            'manage_own_company',
 
             // Data Scope — akses lintas-cabang (COE/Pusat). Dicek di Service/Policy
             // untuk bypass scoping cabang_id pada Alat & LogBook Peminjaman.

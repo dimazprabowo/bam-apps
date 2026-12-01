@@ -45,7 +45,7 @@
         </div>
 
         {{-- Navigation --}}
-        <nav class="flex-1 py-4 space-y-1 overflow-y-auto overflow-x-hidden sidebar-scroll"
+        <nav class="flex-1 py-4 space-y-1 overflow-y-auto overflow-x-hidden custom-scrollbar"
              :class="Alpine.store('sidebar').collapsed ? 'lg:px-2 px-3' : 'px-3'">
             @foreach($menuItems as $item)
                 @if(isset($item['children']))
@@ -137,12 +137,23 @@
                                   {{ ($item['active'] ?? false) ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}"
                            :class="Alpine.store('sidebar').collapsed ? 'lg:justify-center lg:p-2.5' : 'justify-between'">
                             <div class="flex items-center space-x-3" :class="Alpine.store('sidebar').collapsed && 'lg:space-x-0'">
-                                <x-icon name="{{ $item['icon'] }}" class="w-5 h-5 flex-shrink-0" />
+                                <div class="relative flex-shrink-0">
+                                    <x-icon name="{{ $item['icon'] }}" class="w-5 h-5" />
+                                    @if(isset($item['badge']) && $item['badge'] > 0)
+                                        {{-- Collapsed dot: ping subtle + ring agar kontras di atas background --}}
+                                        <span class="hidden absolute -top-0.5 -right-0.5 h-2.5 w-2.5" :class="Alpine.store('sidebar').collapsed && 'lg:!block'">
+                                            <span class="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-60 animate-ping"></span>
+                                            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-gradient-to-br from-rose-500 to-red-600 ring-2 ring-white dark:ring-gray-800 shadow-sm"></span>
+                                        </span>
+                                    @endif
+                                </div>
                                 <span :class="Alpine.store('sidebar').collapsed && 'lg:hidden'">{{ $item['name'] }}</span>
                             </div>
                             @if(isset($item['badge']) && $item['badge'] > 0)
-                                <span :class="Alpine.store('sidebar').collapsed && 'lg:hidden'" class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400">
-                                    {{ $item['badge'] }}
+                                <span :class="Alpine.store('sidebar').collapsed && 'lg:hidden'"
+                                      title="{{ $item['badge'] }} pesan belum dibaca"
+                                      class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-[11px] font-bold leading-none text-white bg-gradient-to-br from-rose-500 to-red-600 shadow-sm shadow-rose-500/40 ring-1 ring-white/20 dark:ring-white/10">
+                                    {{ $item['badge'] > 99 ? '99+' : $item['badge'] }}
                                 </span>
                             @endif
                         </a>
@@ -185,19 +196,36 @@
                 <div class="mt-3 grid grid-cols-2 gap-2">
                     <a href="{{ route('profile') }}"
                        wire:navigate
-                       @click="if(window.innerWidth < 1024) Alpine.store('sidebar').close()"
+                       x-data="{ loading: false }"
+                       @click="loading = true; if(window.innerWidth < 1024) Alpine.store('sidebar').close()"
+                       x-on:livewire:navigated.window="loading = false"
                        class="flex items-center justify-center px-3 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                        </svg>
-                        Profil
+                        <span class="relative inline-flex w-4 h-4 mr-1.5">
+                            <svg x-show="!loading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                            </svg>
+                            <svg x-show="loading" x-cloak class="animate-spin w-4 h-4 absolute inset-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
+                        <span x-show="!loading">Profil</span>
+                        <span x-show="loading" x-cloak>Memuat...</span>
                     </a>
-                    <button wire:click="logout"
+                    <button x-data="{ loading: false }"
+                            @click="loading = true; setTimeout(() => loading = false, 500); window.dispatchEvent(new CustomEvent('confirm-logout-sidebar', { detail: { action: 'logout', title: 'Konfirmasi Keluar', message: 'Apakah Anda yakin ingin keluar dari aplikasi?', confirmText: 'Ya, Keluar', type: 'danger' } }))"
                             class="flex items-center justify-center px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400 bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors w-full">
-                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                        </svg>
-                        Keluar
+                        <span class="relative inline-flex w-4 h-4 mr-1.5">
+                            <svg x-show="!loading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                            </svg>
+                            <svg x-show="loading" x-cloak class="animate-spin w-4 h-4 absolute inset-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
+                        <span x-show="!loading">Keluar</span>
+                        <span x-show="loading" x-cloak>Memuat...</span>
                     </button>
                 </div>
             </div>
@@ -230,13 +258,34 @@
                                 <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $authUser->name }}</p>
                                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ $authUserRole }}</p>
                             </div>
-                            <a href="{{ route('profile') }}" wire:navigate class="flex items-center px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                                Profil
+                            <a href="{{ route('profile') }}" wire:navigate
+                               x-data="{ loading: false }"
+                               @click="loading = true"
+                               x-on:livewire:navigated.window="loading = false"
+                               class="flex items-center px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                <span class="relative inline-flex w-4 h-4 mr-2">
+                                    <svg x-show="!loading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                    <svg x-show="loading" x-cloak class="animate-spin w-4 h-4 absolute inset-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                </span>
+                                <span x-show="!loading">Profil</span>
+                                <span x-show="loading" x-cloak>Memuat...</span>
                             </a>
-                            <button wire:click="logout" class="flex items-center w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                                Keluar
+                            <button x-data="{ loading: false }"
+                                    @click="loading = true; setTimeout(() => loading = false, 500); window.dispatchEvent(new CustomEvent('confirm-logout-sidebar', { detail: { action: 'logout', title: 'Konfirmasi Keluar', message: 'Apakah Anda yakin ingin keluar dari aplikasi?', confirmText: 'Ya, Keluar', type: 'danger' } }))"
+                                    @mouseenter="flyout = true"
+                                    class="flex items-center w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                                <span class="relative inline-flex w-4 h-4 mr-2">
+                                    <svg x-show="!loading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                                    <svg x-show="loading" x-cloak class="animate-spin w-4 h-4 absolute inset-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                </span>
+                                <span x-show="!loading">Keluar</span>
+                                <span x-show="loading" x-cloak>Memuat...</span>
                             </button>
                         </div>
                     </template>
@@ -255,4 +304,12 @@
             </button>
         </div>
     </div>
+
+    {{-- Confirm Logout Modal --}}
+    <x-confirm-modal eventName="confirm-logout-sidebar"
+        title="Konfirmasi Keluar"
+        message="Apakah Anda yakin ingin keluar dari aplikasi?"
+        confirmText="Ya, Keluar"
+        cancelText="Batal"
+        type="danger" />
 </div>

@@ -41,15 +41,15 @@
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto custom-scrollbar">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead class="bg-gray-50 dark:bg-gray-900">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Key</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Kategori</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Value</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tipe</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                        <x-sortable-header field="key" :sortField="$sortField" :sortDir="$sortDir">Key</x-sortable-header>
+                        <x-sortable-header field="category" :sortField="$sortField" :sortDir="$sortDir">Kategori</x-sortable-header>
+                        <x-sortable-header field="value" :sortField="$sortField" :sortDir="$sortDir">Value</x-sortable-header>
+                        <x-sortable-header field="data_type" :sortField="$sortField" :sortDir="$sortDir">Tipe</x-sortable-header>
+                        <x-sortable-header field="is_active" :sortField="$sortField" :sortDir="$sortDir">Status</x-sortable-header>
                         <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
@@ -80,12 +80,11 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @can('configuration_update')
-                                    <button wire:click="toggleActive({{ $config->id }})" 
-                                        class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-                                            {{ $config->is_active ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700' }}">
-                                        <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-                                            {{ $config->is_active ? 'translate-x-6' : 'translate-x-1' }}"></span>
-                                    </button>
+                                    <x-toggle-switch wire:click="toggleActive({{ $config->id }})"
+                                        :active="$config->is_active"
+                                        target="toggleActive({{ $config->id }})"
+                                        wire:key="toggle-active-{{ $config->id }}"
+                                        title="Aktifkan/Nonaktifkan" />
                                 @else
                                     <span class="px-2 py-1 text-xs font-medium rounded-full {{ $config->is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' }}">
                                         {{ $config->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -95,19 +94,11 @@
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <div class="flex items-center justify-end gap-2">
                                     @can('configuration_update')
-                                        <button wire:click="edit({{ $config->id }})"
-                                            wire:loading.attr="disabled"
-                                            wire:target="edit({{ $config->id }})"
-                                            class="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 disabled:opacity-50"
-                                            title="Edit">
-                                            <svg wire:loading.class="hidden" wire:target="edit({{ $config->id }})" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                            </svg>
-                                            <svg wire:loading wire:target="edit({{ $config->id }})" class="animate-spin w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                        </button>
+                                        <x-loading-button wire:click="edit({{ $config->id }})"
+                                            target="edit({{ $config->id }})"
+                                            variant="icon-blue" icon="edit"
+                                            wire:key="btn-edit-{{ $config->id }}"
+                                            title="Edit" />
                                     @endcan
                                 </div>
                             </td>
@@ -145,15 +136,15 @@
 
                             <div class="space-y-4">
                                 <div>
-                                    <x-input-label for="key" value="Key" :required="true" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Key <span class="text-red-500">*</span></label>
                                     <input wire:model="key" type="text" {{ $editMode ? 'readonly' : '' }}
                                         placeholder="Contoh: app_name"
-                                        class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm {{ $editMode ? 'bg-gray-100 dark:bg-gray-900' : '' }}">
-                                    <x-input-error :messages="$errors->get('key')" class="mt-2" />
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white {{ $editMode ? 'bg-gray-100 dark:bg-gray-900' : '' }}">
+                                    @error('key') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div>
-                                    <x-input-label for="category" value="Kategori" :required="true" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kategori <span class="text-red-500">*</span></label>
                                     <x-searchable-select
                                         wire:model.live="category"
                                         :options="collect($categories)->map(fn($label, $key) => ['value' => $key, 'label' => $label])->values()->toArray()"
@@ -161,36 +152,36 @@
                                         searchPlaceholder="Cari kategori..."
                                         :error="$errors->has('category')"
                                     />
-                                    <x-input-error :messages="$errors->get('category')" class="mt-2" />
+                                    @error('category') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div>
-                                    <x-input-label for="value" value="Value" :required="$data_type !== 'datetime'" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Value @if($data_type !== 'datetime')<span class="text-red-500">*</span>@endif</label>
                                     @if($data_type === 'datetime')
                                         <input wire:model="value" type="datetime-local"
                                             placeholder="Pilih tanggal dan waktu"
-                                            class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
                                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Pilih tanggal dan waktu. Kosongkan jika tidak ada batas waktu.</p>
                                     @elseif($data_type === 'boolean')
                                         <select wire:model="value"
-                                            class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
                                             <option value="1">Ya (True)</option>
                                             <option value="0">Tidak (False)</option>
                                         </select>
                                     @elseif($data_type === 'integer')
                                         <input wire:model="value" type="number"
                                             placeholder="Masukkan nilai numerik"
-                                            class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
                                     @else
                                         <input wire:model="value" type="text"
                                             placeholder="Masukkan nilai"
-                                            class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
+                                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
                                     @endif
-                                    <x-input-error :messages="$errors->get('value')" class="mt-2" />
+                                    @error('value') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div>
-                                    <x-input-label for="data_type" value="Tipe Data" :required="true" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tipe Data <span class="text-red-500">*</span></label>
                                     <x-searchable-select
                                         wire:model.live="data_type"
                                         :options="collect($dataTypes)->map(fn($label, $key) => ['value' => $key, 'label' => $label])->values()->toArray()"
@@ -198,15 +189,15 @@
                                         searchPlaceholder="Cari tipe data..."
                                         :error="$errors->has('data_type')"
                                     />
-                                    <x-input-error :messages="$errors->get('data_type')" class="mt-2" />
+                                    @error('data_type') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div>
-                                    <x-input-label for="description" value="Deskripsi" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Deskripsi</label>
                                     <textarea wire:model="description" rows="3"
                                         placeholder="Deskripsi konfigurasi (opsional)"
-                                        class="mt-1 w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm"></textarea>
-                                    <x-input-error :messages="$errors->get('description')" class="mt-2" />
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"></textarea>
+                                    @error('description') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div class="flex items-center gap-4">
@@ -228,7 +219,7 @@
                                 Update
                             </x-loading-button>
                             <x-cancel-button wire:click="closeModal" target="closeModal"
-                                variant="secondary" size="lg" class="mt-3 sm:mt-0 w-full sm:w-auto" />
+                                class="mt-3 sm:mt-0 w-full sm:w-auto" />
                         </div>
                     </form>
                 </div>

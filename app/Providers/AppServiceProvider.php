@@ -6,6 +6,7 @@ use App\Models\Alat;
 use App\Models\Cabang;
 use App\Models\Chat;
 use App\Models\ChatMessage;
+use App\Models\Company;
 use App\Models\LogBookPeminjaman;
 use App\Models\Notification;
 use App\Models\SystemConfiguration;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Policies\AlatPolicy;
 use App\Policies\CabangPolicy;
 use App\Policies\ChatPolicy;
+use App\Policies\CompanyPolicy;
 use App\Policies\DashboardPolicy;
 use App\Policies\LogBookPeminjamanPolicy;
 use App\Policies\NotificationPolicy;
@@ -41,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Register Policies
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Cabang::class, CabangPolicy::class);
         Gate::policy(Alat::class, AlatPolicy::class);
         Gate::policy(LogBookPeminjaman::class, LogBookPeminjamanPolicy::class);

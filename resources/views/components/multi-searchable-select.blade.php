@@ -13,8 +13,10 @@
 ])
 
 @php
-    $componentId = $id ?? 'multi-searchable-select-' . uniqid();
     $wireModel = $attributes->wire('model')->value();
+    $isLive = $attributes->wire('model')->hasModifier('live');
+    // Deterministic id — uniqid() berubah tiap render dan bisa bikin node ganda saat morph
+    $componentId = $id ?? 'multi-searchable-select-' . md5(($wireModel ?? '') . '|' . $placeholder);
     $wireKey = $attributes->get('wire:key');
 @endphp
 
@@ -23,7 +25,7 @@
         open: false,
         search: '',
         dropUp: false,
-        selectedValues: @entangle($wireModel),
+        selectedValues: @entangle($wireModel){{ $isLive ? '.live' : '' }},
         options: @js($options),
         placeholder: @js($placeholder),
         
@@ -76,7 +78,16 @@
         clearAll() {
             this.selectedValues = [];
         },
-        
+
+        // Ambil opsi terbaru dari elemen data tersembunyi — ia ikut morph tiap render
+        // (wire:ignore.self hanya mengabaikan root), sementara @js($options) di x-data
+        // hanya dibaca sekali saat init.
+        refreshOptions() {
+            if (this.$refs.optionsData) {
+                this.options = JSON.parse(this.$refs.optionsData.textContent || '[]');
+            }
+        },
+
         closeDropdown() {
             this.open = false;
             this.search = '';
@@ -96,6 +107,7 @@
         
         toggleDropdown() {
             if (!this.open) {
+                this.refreshOptions();
                 this.checkPosition();
             }
             this.open = !this.open;
@@ -112,6 +124,9 @@
     @if($wireKey) wire:key="{{ $wireKey }}" @endif
     wire:ignore.self
 >
+    {{-- Sumber opsi ter-update tiap render (child ikut morph); dibaca saat dropdown dibuka --}}
+    <div x-ref="optionsData" class="hidden">{!! json_encode($options) !!}</div>
+
     {{-- Trigger Button --}}
     <button
         type="button"
@@ -124,8 +139,10 @@
                 ($disabled ? ' opacity-50 cursor-not-allowed bg-gray-100 dark:bg-gray-800' : ' hover:border-gray-400 dark:hover:border-gray-500')
         ]) }}
     >
-        <div class="flex items-center gap-2">
-            <span 
+        {{-- wire:ignore: teks & badge diisi Alpine (server render kosong) — tanpa ini
+             morph Livewire menghapus konten setiap re-render dan Alpine tidak menulis ulang --}}
+        <div class="flex items-center gap-2" wire:ignore>
+            <span
                 x-text="displayText"
                 :class="selectedOptions.length > 0 ? 'text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400'"
                 class="block truncate text-sm flex-1"
@@ -140,7 +157,7 @@
         </div>
         
         {{-- Chevron Icon --}}
-        <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+        <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3" wire:ignore>
             <svg 
                 class="h-5 w-5 text-gray-400 transition-transform duration-200" 
                 :class="{ 'rotate-180': open }"
@@ -153,8 +170,10 @@
         </span>
     </button>
 
-    {{-- Dropdown Panel --}}
+    {{-- Dropdown Panel — wire:ignore: isinya 100% hasil generate Alpine (x-for/x-if,
+         x-model) sehingga tidak perlu ikut morph; mencegah item list terhapus saat re-render --}}
     <div
+        wire:ignore
         x-show="open"
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0 scale-95"
@@ -198,7 +217,7 @@
         </div>
 
         {{-- Action Buttons --}}
-        <div class="flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        <div class="flex items-center justify-between px-3 py-2 bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
             <button
                 type="button"
                 x-on:click.stop="selectAll()"
@@ -218,7 +237,7 @@
 
         {{-- Options List --}}
         <ul 
-            class="max-h-60 overflow-auto py-1 text-sm focus:outline-none"
+            class="max-h-60 overflow-auto custom-scrollbar py-1 text-sm focus:outline-none"
             role="listbox"
         >
             {{-- Filtered Options with Checkboxes --}}

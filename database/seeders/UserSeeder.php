@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserApprovalStatus;
 use App\Models\Cabang;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -23,6 +24,7 @@ class UserSeeder extends Seeder
                 'phone' => '021-1234566',
                 'position' => 'Super Administrator',
                 'is_active' => true,
+                'approval_status' => UserApprovalStatus::Approved,
                 'email_verified_at' => now(),
             ]
         );
@@ -39,6 +41,7 @@ class UserSeeder extends Seeder
                 'phone' => '021-1234567',
                 'position' => 'COE / Pusat',
                 'is_active' => true,
+                'approval_status' => UserApprovalStatus::Approved,
                 'email_verified_at' => now(),
             ]
         );
@@ -56,6 +59,7 @@ class UserSeeder extends Seeder
                 'phone' => '021-1234568',
                 'position' => 'Kepala Cabang',
                 'is_active' => true,
+                'approval_status' => UserApprovalStatus::Approved,
                 'email_verified_at' => now(),
             ]
         );
@@ -73,6 +77,7 @@ class UserSeeder extends Seeder
                 'phone' => '021-1234569',
                 'position' => 'Staff',
                 'is_active' => true,
+                'approval_status' => UserApprovalStatus::Approved,
                 'email_verified_at' => now(),
             ]
         );

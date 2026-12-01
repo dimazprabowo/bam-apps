@@ -257,6 +257,8 @@ class ChatIndex extends Component
             ->where('chat_id', $this->activeChatId)
             ->where('user_id', Auth::id())
             ->update(['last_read_at' => now()]);
+
+        $this->dispatch('chat-unread-changed');
     }
 
     public function confirmDeleteChat(int $chatId): void
@@ -295,6 +297,7 @@ class ChatIndex extends Component
         $this->userChatIds = null;
         $this->showDeleteModal = false;
         $this->deleteChatId = null;
+        $this->dispatch('chat-unread-changed');
     }
 
     public function getListeners(): array
@@ -319,7 +322,7 @@ class ChatIndex extends Component
 
     public function handleTyping($event): void
     {
-        $this->dispatch('user-typing', userId: $event['user_id'], userName: $event['user_name'], isTyping: $event['is_typing']);
+        $this->dispatch('user-typing', userId: $event['user_id'], userName: $event['user_name'], is_typing: $event['is_typing']);
     }
 
     /**

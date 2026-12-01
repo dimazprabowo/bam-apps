@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class RoleSeeder extends Seeder
 {
@@ -23,7 +24,7 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         // 1. Super Admin - All permissions (bypass via Gate::before di AuthServiceProvider)
         $superAdmin = Role::firstOrCreate(['name' => 'super admin']);
@@ -37,6 +38,7 @@ class RoleSeeder extends Seeder
         $adminCabang = Role::firstOrCreate(['name' => 'admin cabang']);
         $adminCabang->syncPermissions([
             'dashboard_view',
+            'companies_view',
             'cabang_view',
             'alat_view',
             'alat_create',

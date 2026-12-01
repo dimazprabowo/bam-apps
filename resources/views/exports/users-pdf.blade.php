@@ -15,6 +15,9 @@
         .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 9px; font-weight: 600; }
         .badge-active { background-color: #dcfce7; color: #166534; }
         .badge-inactive { background-color: #fee2e2; color: #991b1b; }
+        .badge-pending { background-color: #fef9c3; color: #854d0e; }
+        .badge-approved { background-color: #dcfce7; color: #166534; }
+        .badge-rejected { background-color: #fee2e2; color: #991b1b; }
         .footer { text-align: right; margin-top: 15px; font-size: 9px; color: #9ca3af; }
     </style>
 </head>
@@ -28,12 +31,15 @@
         <thead>
             <tr>
                 <th style="width: 5%;">No</th>
-                <th style="width: 22%;">Nama</th>
-                <th style="width: 22%;">Email</th>
-                <th style="width: 12%;">Telepon</th>
-                <th style="width: 14%;">Role</th>
-                <th style="width: 10%;">Status</th>
-                <th style="width: 15%;">Tgl Dibuat</th>
+                <th style="width: 16%;">Nama</th>
+                <th style="width: 17%;">Email</th>
+                <th style="width: 9%;">Telepon</th>
+                <th style="width: 10%;">Role</th>
+                <th style="width: 11%;">Perusahaan</th>
+                <th style="width: 10%;">Cabang</th>
+                <th style="width: 9%;">Approval</th>
+                <th style="width: 7%;">Status</th>
+                <th style="width: 6%;">Tgl Dibuat</th>
             </tr>
         </thead>
         <tbody>
@@ -49,6 +55,13 @@
                     <td>{{ $user->email }}</td>
                     <td>{{ $user->phone ?? '-' }}</td>
                     <td>{{ ucfirst($user->getRoleNames()->join(', ') ?: 'No Role') }}</td>
+                    <td>{{ $user->company->name ?? '-' }}</td>
+                    <td>{{ $user->cabang->name ?? '-' }}</td>
+                    <td>
+                        <span class="badge badge-{{ $user->approval_status->value }}">
+                            {{ $user->approval_status->label() }}
+                        </span>
+                    </td>
                     <td>
                         <span class="badge {{ $user->is_active ? 'badge-active' : 'badge-inactive' }}">
                             {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}

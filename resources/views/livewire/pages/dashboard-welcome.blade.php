@@ -22,6 +22,22 @@
                         {{ $authUser->position }}
                     </span>
                     @endif
+                    @if($authUser->company)
+                    <span class="inline-flex items-center whitespace-nowrap gap-1.5 bg-white/20 rounded-full px-3 py-1 text-xs font-semibold">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>
+                        </svg>
+                        {{ $authUser->company->name }}
+                    </span>
+                    @endif
+                    @if($authUser->cabang)
+                    <span class="inline-flex items-center whitespace-nowrap gap-1.5 bg-white/20 rounded-full px-3 py-1 text-xs font-semibold">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        {{ $authUser->cabang->name }}
+                    </span>
+                    @endif
                 </div>
             </div>
         </div>
@@ -84,6 +100,34 @@
             </div>
             @endif
 
+            @if($authUser->company)
+            <div class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="flex-shrink-0 p-2 bg-rose-100 dark:bg-rose-900/30 rounded-lg">
+                    <svg class="w-4 h-4 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Perusahaan</p>
+                    <p class="text-sm font-semibold text-gray-900 dark:text-white truncate">{{ $authUser->company->name }}</p>
+                </div>
+            </div>
+            @endif
+
+            @if($authUser->cabang)
+            <div class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <div class="flex-shrink-0 p-2 bg-sky-100 dark:bg-sky-900/30 rounded-lg">
+                    <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Cabang</p>
+                    <p class="text-sm font-semibold text-gray-900 dark:text-white truncate">{{ $authUser->cabang->name }}</p>
+                </div>
+            </div>
+            @endif
+
             <div class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                 <div class="flex-shrink-0 p-2 bg-violet-100 dark:bg-violet-900/30 rounded-lg">
                     <svg class="w-4 h-4 text-violet-600 dark:text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -120,12 +164,15 @@
         if ($authUser->can('chat_view')) {
             $shortcuts[] = ['route' => 'chat.index', 'label' => 'Chat', 'desc' => 'Buka percakapan', 'color' => 'emerald', 'icon' => 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'];
         }
+        if ($authUser->can('companies_view')) {
+            $shortcuts[] = ['route' => 'master-data.companies', 'label' => 'Perusahaan', 'desc' => 'Data master perusahaan', 'color' => 'amber', 'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'];
+        }
     @endphp
 
     @if(!empty($shortcuts))
     <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-4">Menu Tersedia</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             @foreach($shortcuts as $shortcut)
             @php
                 $colorMap = [

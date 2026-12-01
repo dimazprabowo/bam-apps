@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Pages;
 
+use App\Models\Company;
 use App\Models\User;
 use App\Services\AlatService;
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +27,9 @@ class Dashboard extends Component
             // Only query counts the user is permitted to see (avoid information leak + unnecessary queries).
             if (Gate::allows('users_view')) {
                 $data['totalUsers'] = User::count();
+            }
+            if (Gate::allows('companies_view')) {
+                $data['totalCompanies'] = Company::count();
             }
             if (Gate::allows('roles_view')) {
                 $data['totalRoles'] = Role::count();

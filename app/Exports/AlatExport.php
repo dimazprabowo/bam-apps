@@ -2,14 +2,17 @@
 
 namespace App\Exports;
 
+use App\Enums\AlatStatusKalibrasi;
 use App\Models\Alat;
 use App\Traits\HasDynamicLike;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class AlatExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping, WithStyles
@@ -44,7 +47,7 @@ class AlatExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping
         $this->reviewFilter = $reviewFilter;
     }
 
-    public function query()
+    public function query(): Builder
     {
         $query = Alat::with(['cabang', 'reviewer', 'kalibrasis' => function ($q) {
             $q->latest('tanggal_kalibrasi')->limit(1);
@@ -88,16 +91,16 @@ class AlatExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping
             $threshold = now()->addDays(30)->format('Y-m-d');
 
             switch ($this->kalibrasiFilter) {
-                case \App\Enums\AlatStatusKalibrasi::Terkalibrasi->value:
+                case AlatStatusKalibrasi::Terkalibrasi->value:
                     $query->whereHas('kalibrasis', fn ($q) => $q->whereNotNull('tanggal_kalibrasi_berikutnya')->where('tanggal_kalibrasi_berikutnya', '>', $threshold));
                     break;
-                case \App\Enums\AlatStatusKalibrasi::Expired->value:
+                case AlatStatusKalibrasi::Expired->value:
                     $query->whereHas('kalibrasis', fn ($q) => $q->whereNotNull('tanggal_kalibrasi_berikutnya')->where('tanggal_kalibrasi_berikutnya', '<', $today));
                     break;
-                case \App\Enums\AlatStatusKalibrasi::Pending->value:
+                case AlatStatusKalibrasi::Pending->value:
                     $query->whereHas('kalibrasis', fn ($q) => $q->whereNotNull('tanggal_kalibrasi_berikutnya')->where('tanggal_kalibrasi_berikutnya', '>=', $today)->where('tanggal_kalibrasi_berikutnya', '<=', $threshold));
                     break;
-                case \App\Enums\AlatStatusKalibrasi::TidakPerlu->value:
+                case AlatStatusKalibrasi::TidakPerlu->value:
                     $query->whereDoesntHave('kalibrasis', fn ($q) => $q->whereNotNull('tanggal_kalibrasi_berikutnya'));
                     break;
             }
@@ -163,7 +166,7 @@ class AlatExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping
             1 => [
                 'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                 'fill' => [
-                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'fillType' => Fill::FILL_SOLID,
                     'startColor' => ['rgb' => '2563EB'],
                 ],
             ],

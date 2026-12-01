@@ -1,4 +1,21 @@
 <div>
+    @if($pendingCount > 0)
+        <div class="mb-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 px-4 py-3 flex items-center gap-3">
+            <svg class="w-5 h-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div class="flex-1">
+                <p class="text-sm font-medium text-yellow-800 dark:text-yellow-300">
+                    {{ $pendingCount }} pendaftaran menunggu approval
+                </p>
+            </div>
+            <button wire:click="$set('approvalStatusFilter', 'pending')" wire:loading.attr="disabled"
+                class="text-sm font-medium text-yellow-800 dark:text-yellow-300 hover:text-yellow-900 dark:hover:text-yellow-200 underline">
+                Lihat daftar
+            </button>
+        </div>
+    @endif
+
     <div class="mb-6 flex flex-col md:flex-row md:items-center gap-3">
         <!-- Search -->
         <div class="flex-1 w-full md:w-auto">
@@ -7,13 +24,22 @@
         </div>
 
         <!-- Filter Popover -->
-        <x-filter-popover :filters="['isActiveFilter', 'roleFilter']">
+        <x-filter-popover :filters="['isActiveFilter', 'roleFilter', 'approvalStatusFilter']">
             <div>
                 <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Status Aktif</label>
                 <x-searchable-select
                     wire:model.live="isActiveFilter"
                     :options="$this->isActiveOptions"
                     placeholder="Semua Status"
+                    searchPlaceholder="Cari status..."
+                />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Status Approval</label>
+                <x-searchable-select
+                    wire:model.live="approvalStatusFilter"
+                    :options="$this->approvalStatusOptions"
+                    placeholder="Semua Approval"
                     searchPlaceholder="Cari status..."
                 />
             </div>
@@ -58,15 +84,17 @@
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto custom-scrollbar">
             <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead class="bg-gray-50 dark:bg-gray-900">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">User</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email</th>
+                        <x-sortable-header field="name" :sortField="$sortField" :sortDir="$sortDir">User</x-sortable-header>
+                        <x-sortable-header field="email" :sortField="$sortField" :sortDir="$sortDir">Email</x-sortable-header>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cabang</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                        <x-sortable-header field="company" :sortField="$sortField" :sortDir="$sortDir">Perusahaan</x-sortable-header>
+                        <x-sortable-header field="approval_status" :sortField="$sortField" :sortDir="$sortDir">Approval</x-sortable-header>
+                        <x-sortable-header field="is_active" :sortField="$sortField" :sortDir="$sortDir">Status</x-sortable-header>
                         <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
@@ -117,27 +145,35 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
+                                @if($user->cabang)
+                                    <div class="text-sm text-gray-900 dark:text-white">{{ $user->cabang->name }}</div>
+                                @else
+                                    <span class="text-xs text-gray-400 dark:text-gray-500">Semua Cabang</span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-900 dark:text-white">
-                                    @if($user->cabang)
-                                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
-                                            {{ $user->cabang->name }}
-                                        </span>
-                                    @else
-                                        <span class="text-xs text-gray-400 dark:text-gray-500">Semua Cabang</span>
-                                    @endif
+                                    {{ $user->company->name ?? '-' }}
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                @can('toggleActive', $user)
-                                    <button wire:click="toggleActive({{ $user->id }})"
-                                        wire:loading.attr="disabled"
-                                        wire:target="toggleActive({{ $user->id }})"
-                                        wire:key="btn-toggle-{{ $user->id }}"
-                                        class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800 disabled:opacity-50
-                                            {{ $user->is_active ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-700' }}">
-                                        <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-                                            {{ $user->is_active ? 'translate-x-6' : 'translate-x-1' }}"></span>
-                                    </button>
+                                <span class="inline-flex items-center whitespace-nowrap px-2 py-1 text-xs font-medium rounded-full {{ $user->approval_status->badgeClass() }}">
+                                    {{ $user->approval_status->label() }}
+                                </span>
+                                @if($user->is_rejected && $user->rejection_reason)
+                                    <div class="mt-1 text-xs text-red-600 dark:text-red-400 max-w-xs truncate" title="{{ $user->rejection_reason }}">
+                                        {{ $user->rejection_reason }}
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @can('users_update')
+                                    <x-toggle-switch wire:click="toggleActive({{ $user->id }})"
+                                        :active="$user->is_active"
+                                        target="toggleActive({{ $user->id }})"
+                                        :disabled="$user->id == auth()->id()"
+                                        wire:key="toggle-active-{{ $user->id }}"
+                                        title="{{ $user->id == auth()->id() ? 'Tidak dapat menonaktifkan akun sendiri' : 'Aktifkan/Nonaktifkan' }}" />
                                 @else
                                     <span class="inline-flex items-center whitespace-nowrap px-2 py-1 text-xs font-medium rounded-full {{ $user->is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' }}">
                                         {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -146,57 +182,51 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <div class="flex items-center justify-end gap-2">
-                                    @can('update', $user)
-                                        <button wire:key="edit-btn-{{ $user->id }}"
-                                            wire:click="edit({{ $user->id }})"
-                                            wire:loading.attr="disabled"
-                                            class="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 disabled:opacity-50"
-                                            title="Edit">
-                                            <svg wire:loading.remove wire:target="edit({{ $user->id }})" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                            </svg>
-                                            <svg wire:loading wire:target="edit({{ $user->id }})" class="animate-spin w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                        </button>
-                                        @can('resetPassword', $user)
-                                        <button wire:key="reset-btn-{{ $user->id }}"
-                                            wire:click="openResetPasswordModal({{ $user->id }})"
-                                            wire:loading.attr="disabled"
-                                            class="text-yellow-600 hover:text-yellow-900 dark:text-yellow-400 dark:hover:text-yellow-300 disabled:opacity-50"
-                                            title="Reset Password">
-                                            <svg wire:loading.remove wire:target="openResetPasswordModal({{ $user->id }})" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
-                                            </svg>
-                                            <svg wire:loading wire:target="openResetPasswordModal({{ $user->id }})" class="animate-spin w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                        </button>
-                                        @endcan
+                                    @can('approve', $user)
+                                        @if($user->is_pending)
+                                            <x-loading-button wire:click="openApproveModal({{ $user->id }})"
+                                                target="openApproveModal({{ $user->id }})"
+                                                variant="icon-green" icon="check"
+                                                wire:key="btn-approve-{{ $user->id }}"
+                                                title="Setujui Pendaftaran" />
+                                        @endif
                                     @endcan
-                                    @can('delete', $user)
-                                        <button wire:key="delete-btn-{{ $user->id }}"
-                                            wire:click="confirmDelete({{ $user->id }})"
-                                            wire:loading.attr="disabled"
-                                            class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 disabled:opacity-50"
-                                            title="Hapus">
-                                            <svg wire:loading.remove wire:target="confirmDelete({{ $user->id }})" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                            </svg>
-                                            <svg wire:loading wire:target="confirmDelete({{ $user->id }})" class="animate-spin w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                            </svg>
-                                        </button>
+                                    @can('reject', $user)
+                                        @if($user->is_pending)
+                                            <x-loading-button wire:click="openRejectModal({{ $user->id }})"
+                                                target="openRejectModal({{ $user->id }})"
+                                                variant="icon-red" icon="close"
+                                                wire:key="btn-reject-{{ $user->id }}"
+                                                title="Tolak Pendaftaran" />
+                                        @endif
+                                    @endcan
+                                    @can('users_update')
+                                        <x-loading-button wire:click="edit({{ $user->id }})"
+                                            target="edit({{ $user->id }})"
+                                            variant="icon-blue" icon="edit"
+                                            wire:key="btn-edit-{{ $user->id }}"
+                                            title="Edit" />
+                                        <x-loading-button wire:click="openResetPasswordModal({{ $user->id }})"
+                                            target="openResetPasswordModal({{ $user->id }})"
+                                            variant="icon-amber" icon="reset"
+                                            wire:key="btn-reset-{{ $user->id }}"
+                                            title="Reset Password" />
+                                    @endcan
+                                    @can('users_delete')
+                                        @if($user->id != auth()->id())
+                                            <x-loading-button wire:click="confirmDelete({{ $user->id }})"
+                                                target="confirmDelete({{ $user->id }})"
+                                                variant="icon-red" icon="delete"
+                                                wire:key="btn-delete-{{ $user->id }}"
+                                                title="Hapus" />
+                                        @endif
                                     @endcan
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="8" class="px-6 py-12 text-center">
                                 <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
                                 </svg>
@@ -227,31 +257,34 @@
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="md:col-span-2">
-                                    <x-input-label for="name" value="Nama Lengkap" :required="true" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
                                     <input wire:model="name" type="text"
                                         placeholder="Masukkan nama lengkap"
-                                        class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
-                                    <x-input-error :messages="$errors->get('name')" class="mt-2" />
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                    @error('name') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div class="md:col-span-2">
-                                    <x-input-label for="email" value="Email" :required="true" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email <span class="text-red-500">*</span></label>
                                     <input wire:model="email" type="email"
                                         placeholder="nama@email.com"
-                                        class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
-                                    <x-input-error :messages="$errors->get('email')" class="mt-2" />
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                    @error('email') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div x-data="{ showPassword: false }">
-                                    <x-input-label for="password" value="Password" :required="!$editMode" />
-                                    @if($editMode)
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">(kosongkan jika tidak ingin mengubah)</p>
-                                    @endif
-
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Password @if(!$editMode)<span class="text-red-500">*</span>@endif
+                                        <br>
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">
+                                            {{ $editMode ? '(kosongkan jika tidak ingin mengubah)' : '' }}
+                                        </span>
+                                    </label>
+                                    
                                     <div class="relative">
                                         <input wire:model="password" :type="showPassword ? 'text' : 'password'"
                                             placeholder="{{ $editMode ? 'Kosongkan jika tidak diubah' : 'Masukkan password' }}"
-                                            class="w-full px-3 py-2.5 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
+                                            class="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
                                         <button type="button"
                                                 @click="showPassword = !showPassword"
                                                 class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
@@ -264,18 +297,21 @@
                                             </svg>
                                         </button>
                                     </div>
-                                    <x-input-error :messages="$errors->get('password')" class="mt-2" />
+                                    @error('password') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div x-data="{ showPasswordConfirmation: false }">
-                                    <x-input-label for="password_confirmation" value="Konfirmasi Password" :required="!$editMode" />
-                                    @if($editMode)
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">(kosongkan jika tidak ingin mengubah)</p>
-                                    @endif
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Konfirmasi Password @if(!$editMode)<span class="text-red-500">*</span>@endif
+                                        <br>
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">
+                                            {{ $editMode ? '(kosongkan jika tidak ingin mengubah)' : '' }}
+                                        </span>
+                                    </label>
                                     <div class="relative">
                                         <input wire:model="password_confirmation" :type="showPasswordConfirmation ? 'text' : 'password'"
                                             placeholder="{{ $editMode ? 'Kosongkan jika tidak diubah' : 'Ulangi password' }}"
-                                            class="w-full px-3 py-2.5 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
+                                            class="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
                                         <button type="button"
                                                 @click="showPasswordConfirmation = !showPasswordConfirmation"
                                                 class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
@@ -288,11 +324,10 @@
                                             </svg>
                                         </button>
                                     </div>
-                                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
                                 </div>
 
                                 <div>
-                                    <x-input-label for="selectedRoles" value="Role" :required="true" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role <span class="text-red-500">*</span></label>
                                     <x-multi-searchable-select
                                         wire:model="selectedRoles"
                                         :options="$roles->map(fn($r) => ['value' => $r->name, 'label' => ucfirst($r->name)])->toArray()"
@@ -300,8 +335,20 @@
                                         searchPlaceholder="Cari role..."
                                         :error="$errors->has('selectedRoles')"
                                     />
-                                    <x-input-error :messages="$errors->get('selectedRoles')" class="mt-2" />
-                                    <x-input-error :messages="$errors->get('selectedRoles.*')" class="mt-2" />
+                                    @error('selectedRoles') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                                    @error('selectedRoles.*') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Company (Optional)</label>
+                                    <x-searchable-select
+                                        wire:model.live="company_id"
+                                        :options="$companies->map(fn($c) => ['value' => $c->id, 'label' => $c->name])->toArray()"
+                                        placeholder="Tidak ada"
+                                        searchPlaceholder="Cari perusahaan..."
+                                        :error="$errors->has('company_id')"
+                                    />
+                                    @error('company_id') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div>
@@ -309,7 +356,9 @@
                                         $cabangScopedRoles = ['admin cabang', 'staff cabang'];
                                         $needsCabang = !empty(array_intersect($selectedRoles ?? [], $cabangScopedRoles));
                                     @endphp
-                                    <x-input-label for="cabang_id" value="Cabang" :required="$needsCabang" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Cabang @if($needsCabang)<span class="text-red-500">*</span>@endif
+                                    </label>
                                     @if($needsCabang)
                                         <p class="text-xs text-amber-600 dark:text-amber-400 mb-1">Wajib untuk role Admin Cabang / Staff Cabang.</p>
                                     @else
@@ -326,19 +375,19 @@
                                 </div>
 
                                 <div>
-                                    <x-input-label for="phone" value="Telepon" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Telepon</label>
                                     <input wire:model="phone" type="text"
                                         placeholder="08123456789"
-                                        class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
-                                    <x-input-error :messages="$errors->get('phone')" class="mt-2" />
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                    @error('phone') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div>
-                                    <x-input-label for="position" value="Posisi/Jabatan" />
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Posisi/Jabatan</label>
                                     <input wire:model="position" type="text"
                                         placeholder="Contoh: Manager, Staff"
-                                        class="mt-1 w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white text-sm">
-                                    <x-input-error :messages="$errors->get('position')" class="mt-2" />
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                    @error('position') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                                 </div>
 
                                 <div class="md:col-span-2">
@@ -356,7 +405,7 @@
                                 {{ $editMode ? 'Update' : 'Simpan' }}
                             </x-loading-button>
                             <x-cancel-button wire:click="closeModal" target="closeModal"
-                                variant="secondary" size="lg" class="mt-3 sm:mt-0 w-full sm:w-auto" />
+                                class="mt-3 sm:mt-0 w-full sm:w-auto" />
                         </div>
                     </form>
                 </div>
@@ -368,7 +417,7 @@
     <x-reset-password-modal :show="$showResetPasswordModal" />
 
     <!-- Delete Confirmation Modal -->
-    <x-delete-modal 
+    <x-delete-modal
         :show="$showDeleteModal"
         wire:model="showDeleteModal"
         title="Hapus User"
@@ -376,4 +425,106 @@
         :itemName="$deletingUserName"
         confirmMethod="delete"
     />
+
+    <!-- Approve User Modal -->
+    @if($showApproveModal)
+        <div class="fixed inset-0 z-50 overflow-y-auto">
+            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                <div class="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-75" @click="$wire.set('showApproveModal', false)"></div>
+                <div class="inline-block align-bottom w-full bg-white dark:bg-gray-800 rounded-lg text-left shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                    <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="flex items-start gap-4">
+                            <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/20">
+                                <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+                                    Setujui Pendaftaran User
+                                </h3>
+                                <div class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                                    <p>Anda akan menyetujui pendaftaran user berikut:</p>
+                                    <div class="mt-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                                        <p class="font-medium text-gray-900 dark:text-white">{{ $approvingUserName }}</p>
+                                        <p class="text-gray-500 dark:text-gray-400">{{ $approvingUserEmail }}</p>
+                                    </div>
+                                    <p class="mt-3">User akan langsung aktif dan dapat login ke sistem.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-900 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
+                        <button wire:click="approveUser"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-base font-medium rounded-lg shadow-sm transition-all w-full sm:w-auto disabled:opacity-70 disabled:cursor-not-allowed"
+                            wire:loading.attr="disabled"
+                            wire:loading.class="opacity-70 cursor-not-allowed"
+                            wire:target="approveUser">
+                            <svg wire:loading wire:target="approveUser" class="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            Setujui
+                        </button>
+                        <x-cancel-button wire:click="$set('showApproveModal', false)" target="closeApproveModal" wire:key="btn-approve-cancel" variant="secondary" size="lg" class="mt-3 sm:mt-0 w-full sm:w-auto" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- Reject User Modal -->
+    @if($showRejectModal)
+        <div class="fixed inset-0 z-50 overflow-y-auto">
+            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                <div class="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-75" @click="$wire.set('showRejectModal', false)"></div>
+                <div class="inline-block align-bottom w-full bg-white dark:bg-gray-800 rounded-lg text-left shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                    <form wire:submit="rejectUser">
+                        <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                            <div class="flex items-start gap-4">
+                                <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/20">
+                                    <svg class="w-6 h-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+                                        Tolak Pendaftaran User
+                                    </h3>
+                                    <div class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                                        <p>Anda akan menolak pendaftaran user berikut:</p>
+                                        <div class="mt-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+                                            <p class="font-medium text-gray-900 dark:text-white">{{ $rejectingUserName }}</p>
+                                            <p class="text-gray-500 dark:text-gray-400">{{ $rejectingUserEmail }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4">
+                                        <x-input-label for="rejectionReason" value="Alasan Penolakan" :required="true" />
+                                        <textarea wire:model="rejectionReason" id="rejectionReason" rows="3"
+                                            placeholder="Tuliskan alasan penolakan (min. 5 karakter)..."
+                                            class="mt-1 block w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"></textarea>
+                                        <x-input-error :messages="$errors->get('rejectionReason')" class="mt-2" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-900 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
+                            <button type="submit"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-base font-medium rounded-lg shadow-sm transition-all w-full sm:w-auto disabled:opacity-70 disabled:cursor-not-allowed"
+                                wire:loading.attr="disabled"
+                                wire:loading.class="opacity-70 cursor-not-allowed"
+                                wire:target="rejectUser">
+                                <svg wire:loading wire:target="rejectUser" class="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                                Tolak Pendaftaran
+                            </button>
+                            <x-cancel-button wire:click="$set('showRejectModal', false)" target="closeRejectModal" wire:key="btn-reject-cancel" variant="secondary" size="lg" class="mt-3 sm:mt-0 w-full sm:w-auto" />
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>
